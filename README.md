@@ -4,7 +4,8 @@ Sign-in with OAuth 2.0 providers for [Spinel](https://github.com/matz/spinel),
 written in Ruby (module `SpinelOauth`): the flow, with state, PKCE, the token
 and the profile request. It is a spin package, compiled into the program. In a
 [CyberTrain](https://github.com/saeki-mototsune/CyberTrain) application,
-`cybertrain generate oauth` puts it to use.
+[cybertrain-oauth](https://github.com/saeki-mototsune/cybertrain-oauth) puts it
+to use.
 
 Each provider is a spin package of its own:
 
@@ -16,65 +17,10 @@ Each provider is a spin package of its own:
 
 ## In a CyberTrain application
 
-The application needs CyberTrain's own sign-in first (`cybertrain generate
-authentication`), and a CyberTrain that has `cybertrain generate oauth`
-(`cybertrain generate --help` lists it).
-
-```sh
-cybertrain generate oauth x facebook line
-cybertrain spin lock
-cybertrain db migrate
-```
-
-Then give each provider its client id and secret, and register the callback
-URL in the provider's settings:
-
-| Provider | Variables | Callback URL |
-| --- | --- | --- |
-| X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | `https://app.example.com/auth/x/callback` |
-| Facebook | `FACEBOOK_CLIENT_ID` (the App ID), `FACEBOOK_CLIENT_SECRET` (the App Secret) | `.../auth/facebook/callback` |
-| LINE | `LINE_CLIENT_ID` (the Channel ID), `LINE_CLIENT_SECRET` (the Channel secret) | `.../auth/line/callback` |
-
-A provider without both values has no button. Outside development, set the
-application's `<APP>_BASE_URL` too: the callback URL starts with it.
-
-What a sign-in does:
-
-| The provider's account | |
-| --- | --- |
-| is linked to a user | signs that user in |
-| is not linked, and a signed-in user started | is linked to that user |
-| is not linked, with a verified address | makes a user and signs them in |
-| is not linked, with no address or one that is not verified | asks for an address and mails a code to it, then as above |
-| is not linked, and a user has the address | links nothing: that user signs in as before and links it on `/connections` |
-| is not linked, in an `--invite-only` application | is refused |
-
-An address never links an account by itself. Otherwise whoever registers your
-address at a provider would sign in as you.
-
-A user made this way has no password. They set one with the password reset's
-mail; until then they cannot unlink an account, change their address or delete
-themselves, which all ask for the password.
-
-The generator writes ordinary controllers, views, a model, a migration,
-dictionaries (English and Japanese) and tests, and they are the application's
-to change. Names, pictures and access tokens are not saved;
-`OauthController#callback` is where an application that wants them finds them.
-To add a provider later, run the generator again with its name: the files it
-wrote before stay as they are.
-
-An application with a Content Security Policy that sets `form-action` has to
-list the providers' hosts there: the button is a form whose answer redirects.
-
-### Another provider
-
-A provider is a spin package `spinel-oauth-NAME` that defines
-`SpinelOauth::<Name>Provider` ([below](#writing-a-provider)), whose
-`provider_name` is `NAME`:
-
-```sh
-cybertrain generate oauth NAME --package https://github.com/me/spinel-oauth-NAME@v1.0.0
-```
+[cybertrain-oauth](https://github.com/saeki-mototsune/cybertrain-oauth) puts this
+library to use: an application that depends on it has `cybertrain generate
+oauth`, which writes the buttons, the callback and the rest into the
+application.
 
 ## The library
 
@@ -163,11 +109,6 @@ script/check-standalone                          # the library requires nothing 
 ruby -I. test/client.rb                          # under Ruby
 spin test                                        # under Spinel
 ```
-
-The generator and its tests are in CyberTrain (`cybertrain/cli/oauth.rb`).
-With a checkout of each package in one directory,
-`OAUTH_PACKAGES=<directory> script/oauth-e2e` there tries a change of this
-library in new applications.
 
 [NOTES.md](NOTES.md) lists the compiler's rules the code follows.
 
