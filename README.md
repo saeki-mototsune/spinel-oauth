@@ -1,17 +1,10 @@
 # spinel-oauth
 
 Sign-in with OAuth 2.0 providers for [Spinel](https://github.com/matz/spinel),
-written in Ruby (module `SpinelOauth`), and `cybertrain generate oauth`, which
-puts it into a [CyberTrain](https://github.com/saeki-mototsune/CyberTrain)
-application.
-
-This repository holds two packages:
-
-| | `spinel-oauth` | `cybertrain-oauth` |
-| --- | --- | --- |
-| What it is | a spin package | a Ruby gem |
-| What it holds | the flow: state, PKCE, the token and the profile request | the generator |
-| Where it runs | compiled into the program | in the `cybertrain` command |
+written in Ruby (module `SpinelOauth`): the flow, with state, PKCE, the token
+and the profile request. It is a spin package, compiled into the program. In a
+[CyberTrain](https://github.com/saeki-mototsune/CyberTrain) application,
+`cybertrain generate oauth` puts it to use.
 
 Each provider is a spin package of its own:
 
@@ -24,10 +17,10 @@ Each provider is a spin package of its own:
 ## In a CyberTrain application
 
 The application needs CyberTrain's own sign-in first (`cybertrain generate
-authentication`).
+authentication`), and a CyberTrain that has `cybertrain generate oauth`
+(`cybertrain generate --help` lists it).
 
 ```sh
-gem install cybertrain-oauth
 cybertrain generate oauth x facebook line
 cybertrain spin lock
 cybertrain db migrate
@@ -169,9 +162,12 @@ what it is told to, and a `TestProvider`.
 script/check-standalone                          # the library requires nothing outside it
 ruby -I. test/client.rb                          # under Ruby
 spin test                                        # under Spinel
-ruby -I ../CyberTrain -Ilib test_gem/oauth_generator_test.rb
-script/generator-e2e sign-up --compiled          # a new application with the generated sign-in
 ```
+
+The generator and its tests are in CyberTrain (`cybertrain/cli/oauth.rb`).
+With a checkout of each package in one directory,
+`OAUTH_PACKAGES=<directory> script/oauth-e2e` there tries a change of this
+library in new applications.
 
 [NOTES.md](NOTES.md) lists the compiler's rules the code follows.
 
