@@ -1,0 +1,5 @@
+ok   HMAC-SHA256 (RFC 4231, cases 2 and 6)
+ok   the PKCE challenge (RFC 7636, appendix B)
+ok   percent-encoding
+ok   same_text?
+4 tests, 8 assertions, 0 failures

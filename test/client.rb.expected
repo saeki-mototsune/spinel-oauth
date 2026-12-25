@@ -1,0 +1,9 @@
+ok   the authorize URL carries the state and the S256 challenge
+ok   an attempt has a fresh state and verifier and survives its text
+ok   finish changes the code for a token and reads the profile
+ok   a callback that answers no attempt sends nothing
+ok   an attempt lasts ten minutes
+ok   what the provider refuses
+ok   an error answer's message keeps the code and the secret out
+ok   answers that do not read
+8 tests, 40 assertions, 0 failures

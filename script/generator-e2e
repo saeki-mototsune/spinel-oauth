@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# `cybertrain generate oauth` in a new application, and that application's
+# own tests, which cover each case of a sign-in with a provider that
+# connects nowhere.
+#
+#   script/generator-e2e sign-up|confirmable|invite-only [--compiled]
+#
+# CYBERTRAIN_ROOT is a checkout of CyberTrain, ../CyberTrain unless set;
+# spinel-oauth-x, -facebook and -line are looked for beside this checkout.
+# spin (Spinel) is on PATH, as `cybertrain db migrate` compiles. The gem is
+# built and installed into the scratch directory, so the command finds the
+# generator as an application's would. --compiled also runs the tests
+# compiled and builds the application.
+set -euo pipefail
+
+mode=${1:-}
+case "$mode" in
+  sign-up) flags=() ;;
+  confirmable) flags=(--confirmable) ;;
+  invite-only) flags=(--invite-only) ;;
+  *) echo "usage: script/generator-e2e sign-up|confirmable|invite-only [--compiled]" >&2; exit 2 ;;
+esac
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+framework=$(cd "${CYBERTRAIN_ROOT:-$root/../CyberTrain}" && pwd)
+work=$(mktemp -d)
+echo "generator-e2e: $mode in $work"
+
+(cd "$root" && gem build -q -o "$work/cybertrain-oauth.gem" cybertrain-oauth.gemspec)
+gem install -q --local --ignore-dependencies --no-document --install-dir "$work/gems" "$work/cybertrain-oauth.gem"
+export GEM_PATH="$work/gems:$(gem env path)"
+cybertrain() { ruby -I"$framework" "$framework/exe/cybertrain" "$@"; }
+
+# quiet NAME CMD...: its output goes to a file, shown when it fails.
+quiet() {
+  local log="$work/$1.log"
+  shift
+  "$@" > "$log" 2>&1 || { tail -n 60 "$log" >&2; echo "generator-e2e: failed: $*" >&2; exit 1; }
+}
+
+cd "$work"
+quiet new cybertrain new shop --path "$framework"
+cd shop
+quiet authentication cybertrain generate authentication ${flags[@]+"${flags[@]}"}
+# This checkout and its neighbours in place of the released packages: the
+# generator leaves a package that is in spin.toml as it is.
+for name in spinel-oauth spinel-oauth-x spinel-oauth-facebook spinel-oauth-line; do
+  dir="$root/../$name"
+  [ "$name" = spinel-oauth ] && dir=$root
+  echo "$name = { path = \"$(cd "$dir" && pwd)\" }" >> spin.toml
+done
+quiet oauth cybertrain generate oauth x facebook line
+quiet lock cybertrain spin lock
+quiet migrate cybertrain db migrate
+cybertrain test
+if [ "${2:-}" = --compiled ]; then
+  cybertrain test --compiled
+  quiet build cybertrain build
+fi
+echo "generator-e2e: $mode passed"
